@@ -1,0 +1,10 @@
+{
+  "rows": 467,
+  "contamination_assumed": 0.05,
+  "iso_flags": 24,
+  "lof_flags": 24,
+  "both": 16,
+  "iso_lof_jaccard": 0.5,
+  "iso_seed_stability": 0.984,
+  "sklearn": "1.9.1"
+}

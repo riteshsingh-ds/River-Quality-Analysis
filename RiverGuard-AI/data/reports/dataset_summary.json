@@ -1,0 +1,9 @@
+{
+  "rows": 897,
+  "stations": 237,
+  "districts": 39,
+  "ec_values": 467,
+  "turbidity_values": 43,
+  "start": "2021-01-01 08:30:00",
+  "end": "2021-12-31 08:30:00"
+}
