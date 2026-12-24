@@ -26,6 +26,7 @@ from views import (
     about,
 )
 
+
 # ============================================================
 # 1. PROJECT PATHS
 # ============================================================
@@ -39,7 +40,7 @@ CSS_FILE = BASE_DIR / "assets" / "style.css"
 # ============================================================
 
 st.set_page_config(
-    page_title=f"{BRAND['name']} | Environmental Intelligence Platform",
+    page_title=f"{BRAND['name']} | Water Intelligence",
     page_icon="💧",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -48,14 +49,11 @@ st.set_page_config(
 
 # ============================================================
 # 3. HTML RENDER HELPER
-# Prevents indented HTML from appearing as code blocks.
 # ============================================================
 
 def render_html(html):
-    st.markdown(
-        textwrap.dedent(html).strip(),
-        unsafe_allow_html=True,
-    )
+    """Render HTML directly using Streamlit."""
+    st.html(textwrap.dedent(html).strip())
 
 
 # ============================================================
@@ -63,20 +61,18 @@ def render_html(html):
 # ============================================================
 
 def load_custom_css():
+    """Load project stylesheet."""
 
-    if CSS_FILE.exists():
+    if not CSS_FILE.exists():
+        st.warning(f"CSS file not found: {CSS_FILE}")
+        return
 
+    try:
         css = CSS_FILE.read_text(encoding="utf-8")
+        st.html(f"<style>{css}</style>")
 
-        st.markdown(
-            f"<style>\n{css}\n</style>",
-            unsafe_allow_html=True,
-        )
-
-    else:
-        st.warning(
-            f"Custom CSS file not found: {CSS_FILE}"
-        )
+    except OSError as error:
+        st.error(f"Unable to load stylesheet: {error}")
 
 
 load_custom_css()
@@ -86,19 +82,33 @@ load_custom_css()
 # 5. PLOTLY THEME
 # ============================================================
 
-register_plotly_template()
+try:
+    register_plotly_template()
+except Exception as error:
+    st.warning(f"Chart theme could not be loaded: {error}")
 
 
 # ============================================================
 # 6. LOAD DATASET
 # ============================================================
 
-df = load_dataset()
-schema = infer_schema(df)
+try:
+    df = load_dataset()
+
+    if df is not None and not df.empty:
+        schema = infer_schema(df)
+    else:
+        schema = {}
+
+except Exception as error:
+    df = None
+    schema = {}
+    st.error("Dataset loading failed.")
+    st.exception(error)
 
 
 # ============================================================
-# 7. PAGE CONFIGURATION
+# 7. PAGE REGISTRY
 # ============================================================
 
 PAGES = {
@@ -116,15 +126,27 @@ PAGES = {
 
 
 # ============================================================
-# 8. SIDEBAR
+# 8. SESSION STATE
+# ============================================================
+
+if "active_page" not in st.session_state:
+    st.session_state["active_page"] = "Dashboard"
+
+
+# ============================================================
+# 9. SIDEBAR
 # ============================================================
 
 with st.sidebar:
 
-    # Brand identity
+    # Brand
     render_html(f"""
         <div class="rg-sidebar-brand">
-            <div style="font-size:30px; margin-bottom:8px;">
+
+            <div style="
+                font-size:34px;
+                margin-bottom:10px;
+            ">
                 💧
             </div>
 
@@ -143,88 +165,101 @@ with st.sidebar:
             ">
                 Madhya Pradesh, India
             </div>
+
         </div>
     """)
 
+    # Navigation heading
     render_html("""
         <div style="
             color:#78DAD2;
             font-size:11px;
-            font-weight:700;
+            font-weight:800;
             letter-spacing:2px;
-            margin:20px 0 10px;
+            margin:20px 0 12px;
         ">
             MAIN NAVIGATION
         </div>
     """)
-
-    # Navigation
-    if "active_page" not in st.session_state:
-        st.session_state["active_page"] = "Dashboard"
 
     page_names = list(PAGES.keys())
 
     if st.session_state["active_page"] not in page_names:
         st.session_state["active_page"] = "Dashboard"
 
-    selected = st.radio(
+    selected_page = st.radio(
         "Navigation",
         options=page_names,
-        index=page_names.index(
-            st.session_state["active_page"]
-        ),
+        index=page_names.index(st.session_state["active_page"]),
         label_visibility="collapsed",
         key="riverguard_navigation",
     )
 
-    st.session_state["active_page"] = selected
+    st.session_state["active_page"] = selected_page
 
-    # System health
-    health = get_system_health()
-
-    rows_html = "".join(
-        f"""
-        <div class="rg-status-row">
-            <span>
-                <span class="rg-dot {'' if ok else 'offline'}"></span>
-                {label}
-            </span>
-            <span>{"READY" if ok else "MISSING"}</span>
-        </div>
-        """
-        for label, ok in health.items()
-    )
-
-    render_html(f"""
+    # System status
+    render_html("""
         <div style="
             color:#78DAD2;
             font-size:11px;
-            font-weight:700;
+            font-weight:800;
             letter-spacing:2px;
-            margin:25px 0 10px;
+            margin:25px 0 12px;
         ">
             SYSTEM STATUS
         </div>
-
-        <div class="rg-status-bar">
-            <div style="
-                font-weight:700;
-                margin-bottom:12px;
-            ">
-                Infrastructure Health
-            </div>
-
-            {rows_html}
-        </div>
     """)
 
-    # Sidebar footer
+    try:
+        health = get_system_health()
+
+        if not isinstance(health, dict):
+            health = {}
+
+        status_rows = ""
+
+        for label, status in health.items():
+            is_ready = bool(status)
+
+            status_rows += f"""
+                <div class="rg-status-row">
+                    <span>
+                        <span class="rg-dot {
+                            '' if is_ready else 'offline'
+                        }"></span>
+                        {label}
+                    </span>
+                    <span>
+                        {"READY" if is_ready else "MISSING"}
+                    </span>
+                </div>
+            """
+
+        render_html(f"""
+            <div class="rg-status-bar">
+
+                <div style="
+                    font-weight:700;
+                    margin-bottom:12px;
+                ">
+                    Infrastructure Health
+                </div>
+
+                {status_rows}
+
+            </div>
+        """)
+
+    except Exception as error:
+        st.caption(f"System status unavailable: {error}")
+
+    # Institution details
     render_html(f"""
         <div class="rg-sidebar-footer">
 
             <div style="
                 color:#78DAD2;
-                font-weight:700;
+                font-weight:800;
                 margin-bottom:10px;
             ">
                 PROJECT INFORMATION
@@ -254,7 +289,7 @@ with st.sidebar:
 
 
 # ============================================================
-# 9. MAIN PAGE HEADER
+# 10. MAIN HEADER
 # ============================================================
 
 render_html(f"""
@@ -288,13 +323,14 @@ render_html(f"""
 
 
 # ============================================================
-# 10. DATA VALIDATION
+# 11. DATA VALIDATION
 # ============================================================
 
 if df is None or df.empty:
 
     render_html("""
         <div class="rg-hero">
+
             <div class="rg-hero-badge">
                 ENVIRONMENTAL INTELLIGENCE
             </div>
@@ -302,14 +338,15 @@ if df is None or df.empty:
             <h1>RiverGuard AI</h1>
 
             <p class="rg-hero-subtitle">
-                Intelligent water-quality monitoring
+                Intelligent river water-quality monitoring
                 and environmental data analysis.
             </p>
+
         </div>
     """)
 
     st.error(
-        "No dataset available. Please check your data/raw "
+        "No dataset available. Check your data/raw "
         "and data/processed folders."
     )
 
@@ -317,7 +354,7 @@ if df is None or df.empty:
 
 
 # ============================================================
-# 11. PAGE RENDERING
+# 12. PAGE RENDERING
 # ============================================================
 
 active_page = st.session_state["active_page"]
@@ -328,7 +365,6 @@ page_function = PAGES.get(
 )
 
 try:
-
     page_function(df, schema)
 
 except Exception as error:
@@ -340,12 +376,13 @@ except Exception as error:
     st.exception(error)
 
     st.info(
-        "Check the corresponding page module and dependencies."
+        "Check the corresponding view module "
+        "and its function arguments."
     )
 
 
 # ============================================================
-# 12. FOOTER
+# 13. FOOTER
 # ============================================================
 
 render_html(f"""
