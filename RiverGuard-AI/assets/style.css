@@ -590,4 +590,16 @@ section[data-testid="stSidebar"] * {
 section[data-testid="stSidebar"] .rg-sidebar-sub {
     color: #65D6CD;
 }
+/* FILTER LABEL VISIBILITY FIX */
+.stApp [data-testid="stWidgetLabel"],
+.stApp [data-testid="stWidgetLabel"] p {
+    color: #142B35 !important;
+    font-weight: 700 !important;
+}
 
+.stApp .stSelectbox label,
+.stApp .stMultiSelect label,
+.stApp .stDateInput label {
+    color: #142B35 !important;
+    font-weight: 700 !important;
+}
