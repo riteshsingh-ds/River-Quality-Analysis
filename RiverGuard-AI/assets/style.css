@@ -545,3 +545,49 @@ section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked)
         transition-duration: .01ms !important;
     }
 }
+
+/* ==========================================================
+   TEXT VISIBILITY FIX
+   ========================================================== */
+
+/* Main page headings and text */
+.stApp,
+.stApp p,
+.stApp label,
+.stApp [data-testid="stWidgetLabel"] p,
+.stApp [data-testid="stCaptionContainer"] p {
+    color: #142B35;
+}
+
+/* Inputs */
+.stApp input,
+.stApp textarea {
+    color: #142B35 !important;
+    background-color: #FFFFFF !important;
+}
+
+/* Dropdown text */
+.stApp [data-baseweb="select"] {
+    color: #142B35 !important;
+    background-color: #FFFFFF !important;
+}
+
+/* Dropdown selected values */
+.stApp [data-baseweb="select"] * {
+    color: #142B35;
+}
+
+/* Main data table */
+.stApp [data-testid="stDataFrame"] {
+    background: #FFFFFF;
+}
+
+/* Sidebar keeps its dark theme */
+section[data-testid="stSidebar"] * {
+    color: #E6F0F1;
+}
+
+section[data-testid="stSidebar"] .rg-sidebar-sub {
+    color: #65D6CD;
+}
+
